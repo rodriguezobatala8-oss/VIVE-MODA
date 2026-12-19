@@ -513,7 +513,8 @@ async function api(req, url, ctx) {
     let b; try { b = await req.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
     const cfg = cleanConfig(b);
     await s.setJSON("config", cfg);
-    cleanupImages(s, cfg);
+    const job = cleanupImages(s, cfg);
+    if (ctx?.waitUntil) ctx.waitUntil(job);
     return json({ ok: true, config: cfg });
   }
   if (path === "/api/admin/upload" && m === "POST") return uploadImage(req, s);
@@ -540,12 +541,28 @@ async function api(req, url, ctx) {
   const om = path.match(/^\/api\/admin\/orders\/(\d{5})$/);
   if (om && m === "PATCH") {
     let b; try { b = await req.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
-    if (!["pendiente", "verificado", "enviado", "cancelado"].includes(b.status)) return json({ error: "Estado inválido." }, 400);
+    if (b.status !== undefined && !["pendiente", "verificado", "enviado", "cancelado"].includes(b.status)) return json({ error: "Estado inválido." }, 400);
     const o = await s.get(`orders/${om[1]}`, { type: "json" });
     if (!o) return json({ error: "Pedido no encontrado." }, 404);
-    o.status = b.status;
+    if (b.status !== undefined && b.status !== o.status) {
+      o.history = [...(Array.isArray(o.history) ? o.history : []), { status: b.status, ts: new Date().toISOString() }].slice(-20);
+      o.status = b.status;
+    }
+    if (b.adminNote !== undefined) o.adminNote = clip(b.adminNote, 500);
+    if (b.guia !== undefined) o.guia = clip(b.guia, 60);
+    o.updatedAt = new Date().toISOString();
     await s.setJSON(`orders/${om[1]}`, o);
     return json({ ok: true, order: o });
+  }
+  if (om && m === "DELETE") {
+    const o = await s.get(`orders/${om[1]}`, { type: "json" });
+    if (!o) return json({ error: "Pedido no encontrado." }, 404);
+    await s.delete(`orders/${om[1]}`);
+    if (o.pago?.metodoId && o.pago?.referencia) {
+      const refKey = `refs/${o.pago.metodoId}-${String(o.pago.referencia).toLowerCase().replace(/\s+/g, "")}`;
+      if (String(await s.get(refKey)) === o.id) await s.delete(refKey);
+    }
+    return json({ ok: true });
   }
   return json({ error: "No encontrado." }, 404);
 }
