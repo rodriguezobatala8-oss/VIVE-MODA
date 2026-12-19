@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1e272e">
+<title>Panel de control · Tienda</title>
+<style>
+:root{--bg:#1e272e;--panel:#2f3640;--item:#353b48;--line:#485460;--txt:#fff;--mut:#d2dae2;--ok:#0be881;--bad:#ff3f34;--blue:#3c40c6}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--txt);padding:14px 14px calc(96px + env(safe-area-inset-bottom));line-height:1.4}
+.wrap{max-width:680px;margin:0 auto}
+h1{font-size:20px;color:var(--ok)}
+h3{font-size:15px;margin:18px 0 6px;color:var(--ok)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+button,input,select,textarea{font:inherit}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;min-height:44px;background:var(--line);color:#fff;font-size:14px}
+.btn.ok{background:var(--ok);color:#111}
+.btn.bad{background:var(--bad)}
+.btn.blue{background:var(--blue)}
+.btn.sm{min-height:38px;padding:7px 11px;font-size:13px}
+.btn:disabled{opacity:.5}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-top:12px}
+input,select,textarea{width:100%;padding:12px;margin-top:4px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:#fff;font-size:16px}
+input[type=checkbox]{width:auto;margin:0}
+input[type=file]{display:none}
+textarea{resize:vertical}
+small.h{display:block;color:#9aa5b1;font-size:12px;margin-top:3px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
+.tab{flex:0 0 auto;background:var(--line);color:#fff;border:0;border-radius:8px;padding:11px 14px;font-weight:700;cursor:pointer;font-size:14px}
+.tab.on{background:var(--ok);color:#111}
+.panel{background:var(--panel);border-radius:12px;padding:14px}
+.item{background:var(--item);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.item h4{font-size:15px;margin-bottom:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.chk{display:flex;align-items:center;gap:7px;margin:0;color:#fff;font-size:13px;padding:6px 4px}
+.chk input{width:20px;height:20px}
+.photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.ph{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:var(--bg);border:2px solid var(--line)}
+.ph.main{border-color:var(--ok)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph .rm,.ph .st{position:absolute;border:0;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ph .rm{top:3px;right:3px;background:var(--bad);color:#fff}
+.ph .st{bottom:3px;left:3px;background:rgba(0,0,0,.65);color:#ffd43b}
+.ph .badge{position:absolute;left:0;right:0;bottom:0;background:var(--ok);color:#111;font-size:10px;font-weight:800;text-align:center;padding:2px}
+.ph.up{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut);text-align:center}
+.addph{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.warn{background:#ffdd59;color:#111;padding:11px;border-radius:9px;font-size:13px;font-weight:600;margin-bottom:12px}
+.msg{padding:11px;border-radius:9px;font-size:14px;margin-top:10px}
+.msg.e{background:#fdecea;color:#b3261e}
+.msg.o{background:#e8f8ee;color:#16733a}
+.savebar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(30,39,46,.97);border-top:1px solid var(--line);z-index:20}
+.savebar .in{max-width:680px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.savebar .btn{flex:1;font-size:16px}
+.dirty{font-size:12px;color:#ffd43b;white-space:nowrap}
+.order{background:var(--item);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;font-size:14px}
+.order .t{display:flex;justify-content:space-between;font-weight:800;color:var(--ok);gap:8px}
+.order .m{color:var(--mut);font-size:12px;margin:2px 0 8px}
+.order .ln{padding:2px 0}
+.order a{color:var(--ok)}
+.badge2{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:800;text-transform:uppercase}
+.b-pendiente{background:#ffdd59;color:#111}.b-verificado{background:var(--ok);color:#111}.b-enviado{background:#0fbcf9;color:#111}.b-cancelado{background:var(--bad)}
+.dup{background:var(--bad);color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;display:inline-block;margin:4px 0}
+.center{text-align:center}
+#login{max-width:380px;margin:12vh auto 0}
+.count{float:right;font-weight:400;color:#9aa5b1;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function(){
+"use strict";
+var app=document.getElementById("app");
+var TOKEN=localStorage.getItem("vm_admin_token")||"";
+var CATS=[["dama","👗 Moda Dama"],["caballero","👕 Moda Caballero"],["ninas","🎀 Niñas"],["ninos","⚽ Niños"],["calzado","👟 Calzado"],["perfumes","🧴 Perfumes"],["motos","🏍️ Motos y Quads para Niños"]];
+var PRESETS={"Ropa S–XL":["Talla","S, M, L, XL"],"Ropa S–XXL":["Talla","S, M, L, XL, XXL"],"Jeans dama 26–34":["Talla","26, 28, 30, 32, 34"],"Jeans caballero 28–38":["Talla","28, 30, 32, 34, 36, 38"],"Niños/Niñas 2–14":["Talla","2, 4, 6, 8, 10, 12, 14"],"Calzado dama 35–40":["Talla","35, 36, 37, 38, 39, 40"],"Calzado caballero 39–44":["Talla","39, 40, 41, 42, 43, 44"],"Calzado niños 26–35":["Talla","26, 27, 28, 29, 30, 31, 32, 33, 34, 35"],"Calzado unisex 36–44":["Talla","36, 37, 38, 39, 40, 41, 42, 43, 44"],"Perfume (presentación)":["Presentación","30 ml, 60 ml, 100 ml"],"Sin tallas":["Talla",""]};
+var pFilterCat="",pFilterQ="";
+var cfg=null,dirty=false,tab="productos",orders=null,filtro="",defaultPass=false,rate=0;
+
+function h(tag,attrs){var e=document.createElement(tag);attrs=attrs||{};for(var k in attrs){var v=attrs[k];if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)}
+ for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;e.appendChild(typeof c==="string"?document.createTextNode(c):c)}return e}
+
+function api(path,opt){
+  opt=opt||{};opt.headers=Object.assign({},opt.headers||{});
+  if(TOKEN)opt.headers.authorization="Bearer "+TOKEN;
+  return fetch(path,opt).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(j){
+      if(r.status===401&&path!=="/api/login"){TOKEN="";localStorage.removeItem("vm_admin_token");renderLogin("Tu sesión expiró. Entra de nuevo.");throw new Error("401")}
+      if(!r.ok)throw new Error(j.error||"Error "+r.status);
+      return j});
+  });
+}
+function setDirty(v){dirty=v;var d=document.getElementById("dirty");if(d)d.textContent=v?"● Cambios sin guardar":"";}
+window.addEventListener("beforeunload",function(e){if(dirty){e.preventDefault();e.returnValue=""}});
+
+/* ── login ── */
+function renderLogin(note){
+  app.replaceChildren();
+  var msg=h("div",{class:note?"msg e":"msg",text:note||""});if(!note)msg.style.display="none";
+  var pw=h("input",{type:"password",id:"pw",autocomplete:"current-password",required:true});
+  var btn=h("button",{type:"submit",class:"btn ok",style:"width:100%;margin-top:14px",text:"Entrar"});
+  var f=h("form",{},h("label",{for:"pw",text:"Clave de administrador"}),pw,msg,btn);
+  f.addEventListener("submit",function(e){e.preventDefault();btn.disabled=true;
+    api("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:pw.value})})
+    .then(function(j){TOKEN=j.token;localStorage.setItem("vm_admin_token",TOKEN);load()})
+    .catch(function(er){msg.textContent=er.message;msg.className="msg e";msg.style.display="block";btn.disabled=false})});
+  app.appendChild(h("div",{id:"login",class:"panel"},h("h1",{text:"🔐 Acceso administrador"}),f,h("p",{class:"center",style:"margin-top:14px"},h("a",{href:"/",style:"color:#9aa5b1;font-size:13px",text:"← Volver a la tienda"}))));
+  pw.focus();
+}
+
+/* ── carga ── */
+function load(){
+  app.replaceChildren(h("p",{class:"center",style:"margin-top:30px",text:"Cargando…"}));
+  api("/api/admin/config").then(function(j){cfg=j.config;defaultPass=j.defaultPass;rate=j.rate;cfg.products.forEach(function(p){p.sizes=(p.sizes||[]).join(", ");p.colors=(p.colors||[]).join(", ")});cfg.envios=cfg.envios.join("\n");render()}).catch(function(e){if(e.message!=="401"){app.replaceChildren(h("div",{class:"msg e",text:e.message}))}});
+}
+
+/* ── estructura ── */
+var TABS=[["productos","📦 Productos"],["pedidos","🧾 Pedidos"],["tienda","🏪 Tienda & SEO"],["pagos","💳 Pagos"]];
+function render(){
+  app.replaceChildren();
+  app.appendChild(h("div",{class:"top"},h("h1",{text:"⚙️ Panel de control"}),h("div",{style:"display:flex;gap:6px"},h("a",{class:"btn sm blue",href:"/",target:"_blank",rel:"noopener",text:"Ver tienda"}),h("button",{class:"btn sm",text:"Salir",onclick:function(){if(dirty&&!confirm("Tienes cambios sin guardar. ¿Salir igual?"))return;dirty=false;TOKEN="";localStorage.removeItem("vm_admin_token");renderLogin()}}))));
+  if(defaultPass)app.appendChild(h("div",{class:"warn",text:"⚠️ Cambia la clave de administrador por una contraseña única y larga en «Tienda & SEO»."}));
+  var tb=h("div",{class:"tabs",role:"tablist"});
+  TABS.forEach(function(t){tb.appendChild(h("button",{class:"tab"+(tab===t[0]?" on":""),role:"tab",text:t[1],onclick:function(){tab=t[0];if(tab==="pedidos")orders=null;render()}}))});
+  app.appendChild(tb);
+  var box=h("div",{class:"panel"});app.appendChild(box);
+  if(tab==="productos")viewProductos(box);else if(tab==="pedidos")viewPedidos(box);else if(tab==="tienda")viewTienda(box);else viewPagos(box);
+  if(tab!=="pedidos"){
+    var sb=h("div",{class:"savebar"},h("div",{class:"in"},h("span",{id:"dirty",class:"dirty",text:dirty?"● Cambios sin guardar":""}),h("button",{class:"btn ok",id:"saveBtn",text:"💾 GUARDAR Y PUBLICAR",onclick:save})));
+    app.appendChild(sb);
+    app.appendChild(h("div",{id:"saveMsg"}));
+  }
+}
+function bind(obj,key,node,fn){node.addEventListener("input",function(){obj[key]=node.type==="checkbox"?node.checked:node.value;if(fn)fn();setDirty(true)});return node}
+function field(label,node,hint){return h("div",{},h("label",{text:label}),node,hint?h("small",{class:"h",text:hint}):null)}
+
+/* ── guardar ── */
+function save(){
+  var btn=document.getElementById("saveBtn"),m=document.getElementById("saveMsg");
+  btn.disabled=true;btn.textContent="Guardando…";
+  api("/api/admin/config",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(cfg)})
+  .then(function(j){cfg=j.config;cfg.products.forEach(function(p){p.sizes=(p.sizes||[]).join(", ");p.colors=(p.colors||[]).join(", ")});cfg.envios=cfg.envios.join("\n");setDirty(false);render();
+    var mm=document.getElementById("saveMsg");mm.className="msg o";mm.textContent="✅ ¡Cambios guardados! Tus clientes los verán en menos de 1 minuto.";setTimeout(function(){mm.textContent="";mm.className=""},5000)})
+  .catch(function(e){if(e.message==="401")return;btn.disabled=false;btn.textContent="💾 GUARDAR Y PUBLICAR";m.className="msg e";m.textContent=e.message})
+}
+
+/* ── imágenes: comprimir en el teléfono y subir ── */
+function loadImg(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){URL.revokeObjectURL(u);res(i)};i.onerror=function(){URL.revokeObjectURL(u);rej(new Error("No se pudo leer la imagen."))};i.src=u})}
+function toBlob(c,t,q){return new Promise(function(r){c.toBlob(r,t,q)})}
+function compress(file){
+  var MAX=1200;
+  var get=window.createImageBitmap?createImageBitmap(file,{imageOrientation:"from-image"}).catch(function(){return loadImg(file)}):loadImg(file);
+  return get.then(function(img){
+    var w=img.width,hh=img.height,s=Math.min(1,MAX/Math.max(w,hh));
+    var c=document.createElement("canvas");c.width=Math.round(w*s);c.height=Math.round(hh*s);
+    var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    if(img.close)img.close();
+    return toBlob(c,"image/webp",.82).then(function(b){return (b&&b.type==="image/webp")?b:toBlob(c,"image/jpeg",.85)});
+  });
+}
+function uploadFiles(p,files,rerender){
+  var list=Array.prototype.slice.call(files);
+  var room=4-p.images.length;
+  if(room<=0){alert("Máximo 4 fotos por producto.");return}
+  list.slice(0,room).forEach(function(f){
+    p._up=(p._up||0)+1;rerender();
+    compress(f).then(function(b){
+      if(!b)throw new Error("No se pudo procesar la foto.");
+      return api("/api/admin/upload",{method:"POST",headers:{"content-type":b.type},body:b});
+    }).then(function(j){if(p.images.length<4)p.images.push(j.url);setDirty(true)})
+    .catch(function(e){if(e.message!=="401")alert("Error al subir la foto: "+e.message)})
+    .then(function(){p._up--;rerender()});
+  });
+  if(list.length>room)alert("Solo caben 4 fotos; se subieron las primeras "+room+".");
+}
+
+/* ── productos ── */
+function productCard(p,i){
+  var card=h("div",{class:"item"});
+  function draw(){
+    card.replaceChildren();
+    card.appendChild(h("h4",{text:"Producto "+(i+1)}));
+    card.appendChild(field("Nombre",bind(p,"name",h("input",{type:"text",maxlength:"150",value:p.name}))));
+    card.appendChild(field("Descripción corta",bind(p,"desc",h("input",{type:"text",maxlength:"400",value:p.desc||""})),"Aparece en el catálogo y en Google."));
+    card.appendChild(h("div",{class:"two"},field("Precio ($)",bind(p,"price",h("input",{type:"number",inputmode:"decimal",step:"0.01",min:"0",value:String(p.price)}))),field("Pregunta al cliente",bind(p,"notePrompt",h("input",{type:"text",maxlength:"120",value:p.notePrompt||"",placeholder:"Ej: Color deseado"})),"Déjalo vacío si no hace falta.")));
+    var catSel=h("select",{},CATS.map(function(c){return h("option",{value:c[0],text:c[1],selected:p.cat===c[0]})}));bind(p,"cat",catSel);
+    card.appendChild(field("Categoría",catSel));
+    var preSel=h("select",{},[h("option",{value:"",text:"Elegir plantilla de tallas…"})].concat(Object.keys(PRESETS).map(function(k){return h("option",{value:k,text:k})})));
+    preSel.addEventListener("change",function(){var v=PRESETS[preSel.value];if(!v)return;p.sizeLabel=v[0];p.sizes=v[1];setDirty(true);draw()});
+    card.appendChild(field("Plantilla de tallas (rellena automáticamente)",preSel));
+    card.appendChild(h("div",{class:"two"},field("Nombre del selector",bind(p,"sizeLabel",h("input",{type:"text",maxlength:"20",value:p.sizeLabel||"Talla",placeholder:"Talla, Modelo, Presentación…"})),"Cómo se llama la opción para el cliente."),h("div")));
+    card.appendChild(h("div",{class:"two"},field("Tallas / modelos (separados por coma)",bind(p,"sizes",h("input",{type:"text",value:p.sizes||"",placeholder:"S, M, L, XL"}))),field("Colores (separados por coma)",bind(p,"colors",h("input",{type:"text",value:p.colors||"",placeholder:"Negro, Blanco"})))));
+    /* fotos */
+    card.appendChild(h("label",{text:"Fotos (la primera es la principal)"}));
+    var ph=h("div",{class:"photos"});
+    p.images.forEach(function(u,k){
+      ph.appendChild(h("div",{class:"ph"+(k===0?" main":"")},h("img",{src:u,alt:"Foto "+(k+1),loading:"lazy"}),
+        h("button",{type:"button",class:"rm","aria-label":"Quitar foto",text:"✕",onclick:function(){if(confirm("¿Quitar esta foto?")){p.images.splice(k,1);setDirty(true);draw()}}}),
+        k===0?h("div",{class:"badge",text:"PRINCIPAL"}):h("button",{type:"button",class:"st","aria-label":"Hacer principal",text:"★",onclick:function(){p.images.unshift(p.images.splice(k,1)[0]);setDirty(true);draw()}})));
+    });
+    for(var n=0;n<(p._up||0);n++)ph.appendChild(h("div",{class:"ph up",text:"Subiendo…"}));
+    if(!p.images.length&&!p._up)ph.appendChild(h("small",{class:"h",text:"Aún sin fotos."}));
+    card.appendChild(ph);
+    var cam=h("input",{type:"file",accept:"image/*",capture:"environment"}),gal=h("input",{type:"file",accept:"image/*",multiple:true});
+    cam.addEventListener("change",function(){if(cam.files.length)uploadFiles(p,cam.files,draw);cam.value=""});
+    gal.addEventListener("change",function(){if(gal.files.length)uploadFiles(p,gal.files,draw);gal.value=""});
+    card.appendChild(h("div",{class:"addph"},cam,gal,
+      h("button",{type:"button",class:"btn blue sm",text:"📷 Tomar foto",onclick:function(){cam.click()}}),
+      h("button",{type:"button",class:"btn blue sm",text:"🖼️ Subir de la galería",onclick:function(){gal.click()}})));
+    card.appendChild(h("small",{class:"h",text:"Las fotos se reducen y optimizan automáticamente en tu teléfono antes de subirse."}));
+    /* herramientas */
+    var vis=h("input",{type:"checkbox"});vis.checked=p.active!==false;vis.addEventListener("change",function(){p.active=vis.checked;setDirty(true)});
+    var hot=h("input",{type:"checkbox"});hot.checked=!!p.hot;hot.addEventListener("change",function(){p.hot=hot.checked;setDirty(true)});
+    var sold=h("input",{type:"checkbox"});sold.checked=!!p.soldOut;sold.addEventListener("change",function(){p.soldOut=sold.checked;setDirty(true)});
+    var mv=function(d){var j=i+d;if(j<0||j>=cfg.products.length)return;cfg.products.splice(j,0,cfg.products.splice(i,1)[0]);setDirty(true);render()};
+    card.appendChild(h("div",{class:"tools"},h("label",{class:"chk"},vis,"Visible en tienda"),h("label",{class:"chk"},hot,"🔥 Tendencia"),h("label",{class:"chk"},sold,"Agotado"),
+      h("button",{type:"button",class:"btn sm",text:"↑",disabled:i===0,"aria-label":"Subir",onclick:function(){mv(-1)}}),
+      h("button",{type:"button",class:"btn sm",text:"↓",disabled:i===cfg.products.length-1,"aria-label":"Bajar",onclick:function(){mv(1)}}),
+      h("button",{type:"button",class:"btn sm blue",text:"⧉ Duplicar",onclick:function(){var c=JSON.parse(JSON.stringify(p));delete c._up;c.id="";c.slug="";c.name=c.name+" (copia)";cfg.products.splice(i+1,0,c);setDirty(true);render()}}),
+      h("button",{type:"button",class:"btn sm bad",text:"🗑 Eliminar",onclick:function(){if(confirm("¿Eliminar «"+(p.name||"este producto")+"»?")){cfg.products.splice(i,1);setDirty(true);render()}}})));
+  }
+  draw();return card;
+}
+function viewProductos(box){
+  box.appendChild(h("small",{class:"h",text:"Toca «Guardar y publicar» abajo cuando termines de editar."}));
+  var fc=h("select",{},[h("option",{value:"",text:"Todas las categorías"})].concat(CATS.map(function(c){return h("option",{value:c[0],text:c[1],selected:pFilterCat===c[0]})})));
+  var fq=h("input",{type:"search",placeholder:"Buscar producto…",value:pFilterQ});
+  var list=h("div",{style:"margin-top:10px"});
+  function paintList(){list.replaceChildren();var n=0;cfg.products.forEach(function(p,i){if(pFilterCat&&p.cat!==pFilterCat)return;if(pFilterQ&&(p.name||"").toLowerCase().indexOf(pFilterQ.toLowerCase())<0)return;n++;list.appendChild(productCard(p,i))});if(!n)list.appendChild(h("p",{class:"center",style:"color:#9aa5b1",text:"No hay productos con ese filtro."}))}
+  fc.addEventListener("change",function(){pFilterCat=fc.value;paintList()});
+  fq.addEventListener("input",function(){pFilterQ=fq.value;paintList()});
+  box.appendChild(h("div",{class:"two",style:"margin-top:8px"},fc,fq));
+  box.appendChild(h("small",{class:"h",text:cfg.products.length+" productos en total."}));
+  paintList();
+  box.appendChild(list);
+  box.appendChild(h("button",{class:"btn blue",text:"+ Agregar nuevo producto",onclick:function(){cfg.products.push({id:"",slug:"",cat:pFilterCat||"dama",hot:false,sizeLabel:"Talla",name:"Nuevo producto",desc:"",price:0,images:[],sizes:"",colors:"",notePrompt:"",soldOut:false,active:true});setDirty(true);render();window.scrollTo(0,document.body.scrollHeight)}}));
+}
+
+/* ── pedidos ── */
+function viewPedidos(box){
+  var sel=h("select",{style:"width:auto"},[["","Todos los estados"],["pendiente","Pendientes"],["verificado","Verificados"],["enviado","Enviados"],["cancelado","Cancelados"]].map(function(o){return h("option",{value:o[0],text:o[1],selected:filtro===o[0]})}));
+  sel.addEventListener("change",function(){filtro=sel.value;paint()});
+  box.appendChild(h("div",{class:"tools",style:"margin:0 0 10px"},sel,h("button",{class:"btn sm",text:"🔄 Actualizar",onclick:function(){orders=null;fetchOrders()}})));
+  var list=h("div");box.appendChild(list);
+  function paint(){
+    list.replaceChildren();
+    if(orders===null){list.appendChild(h("p",{class:"center",text:"Cargando pedidos…"}));return}
+    var rows=orders.filter(function(o){return !filtro||o.status===filtro});
+    if(!rows.length){list.appendChild(h("p",{class:"center",style:"color:#9aa5b1",text:"No hay pedidos."}));return}
+    rows.forEach(function(o){
+      var st=h("select",{"aria-label":"Estado del pedido",style:"width:auto;margin-top:8px"},["pendiente","verificado","enviado","cancelado"].map(function(s){return h("option",{value:s,text:s[0].toUpperCase()+s.slice(1),selected:o.status===s})}));
+      var badge=h("span",{class:"badge2 b-"+o.status,text:o.status});
+      st.addEventListener("change",function(){st.disabled=true;api("/api/admin/orders/"+o.id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:st.value})}).then(function(j){o.status=j.order.status;badge.className="badge2 b-"+o.status;badge.textContent=o.status;st.disabled=false}).catch(function(e){alert(e.message);st.value=o.status;st.disabled=false})});
+      var tel=o.cliente.tel;
+      list.appendChild(h("div",{class:"order"},
+        h("div",{class:"t"},h("span",{text:"#"+o.id}),h("span",{text:"$"+o.total.toFixed(2)+(o.totalBs?" · Bs "+o.totalBs.toFixed(2):"")})),
+        h("div",{class:"m"},new Date(o.ts).toLocaleString("es-VE")+" · ",badge),
+        o.items.map(function(l){var d=[l.size,l.color,l.note].filter(Boolean).join(", ");return h("div",{class:"ln",text:"👕 "+l.qty+"x "+l.name+(d?" ("+d+")":"")})}),
+        h("div",{class:"ln",text:"👤 "+o.cliente.nombre+" · C.I "+o.cliente.cedula}),
+        h("div",{class:"ln"},"📱 ",h("a",{href:"https://wa.me/"+tel,target:"_blank",rel:"noopener",text:tel})),
+        h("div",{class:"ln",text:"🚚 "+o.envio.empresa+" — "+o.envio.direccion}),
+        h("div",{class:"ln"},"💳 "+o.pago.metodo+" · Ref: ",h("b",{text:o.pago.referencia})),
+        o.dupRef?h("div",{class:"dup",text:"⚠️ Referencia repetida (ya usada en el pedido #"+o.dupRef+")"}):null,
+        st));
+    });
+  }
+  function fetchOrders(){paint();api("/api/admin/orders").then(function(j){orders=j.orders;paint()}).catch(function(e){if(e.message!=="401")list.replaceChildren(h("div",{class:"msg e",text:e.message}))})}
+  if(orders===null)fetchOrders();else paint();
+}
+
+/* ── tienda & SEO ── */
+function counter(inp,max){var c=h("span",{class:"count",text:inp.value.length+"/"+max});inp.addEventListener("input",function(){c.textContent=inp.value.length+"/"+max});return c}
+function viewTienda(box){
+  function f(label,key,attrs,hint,max){var i=h("input",Object.assign({type:"text",value:cfg[key]||""},attrs||{}));bind(cfg,key,i);var w=field(label,i,hint);if(max)w.firstChild.appendChild(counter(i,max));return w}
+  box.appendChild(h("h3",{text:"Datos de la tienda"}));
+  box.appendChild(f("Nombre de la tienda","storeName",{maxlength:"80"}));
+  box.appendChild(f("Eslogan","slogan",{maxlength:"160"},"Sale bajo el nombre en la portada."));
+  box.appendChild(f("Banner promocional","banner",{maxlength:"200"},"Déjalo vacío para ocultarlo."));
+  box.appendChild(f("WhatsApp de la tienda (con 58, sin +)","whatsapp",{inputmode:"numeric",placeholder:"584140000000"},"Aquí llegan las facturas. Si lo dejas vacío no aparece el botón de WhatsApp."));
+  box.appendChild(f("Instagram (usuario)","instagram",{placeholder:"vibemoda.ve",maxlength:"60"},"Opcional. Ayuda a Google a relacionar tu marca."));
+  box.appendChild(h("h3",{text:"Tasa BCV (para mostrar el monto en Bs)"}));
+  var modo=h("select",{},[["manual","Manual (yo la escribo)"],["auto","Automática (se actualiza sola)"]].map(function(o){return h("option",{value:o[0],text:o[1],selected:cfg.tasaModo===o[0]})}));bind(cfg,"tasaModo",modo);
+  box.appendChild(field("Modo",modo,"En automático, si falla la consulta se usa la tasa manual. Tasa que se está usando ahora: "+(rate?rate.toFixed(2):"sin definir")));
+  box.appendChild(field("Tasa manual (Bs por $)",bind(cfg,"tasaManual",h("input",{type:"number",inputmode:"decimal",step:"0.01",min:"0",value:String(cfg.tasaManual||0)}))));
+  box.appendChild(h("h3",{text:"Empresas de envío"}));
+  box.appendChild(field("Una por línea",bind(cfg,"envios",h("textarea",{rows:"6",text:cfg.envios}))));
+  box.appendChild(h("h3",{text:"SEO (posicionamiento en Google)"}));
+  var t=h("input",{type:"text",maxlength:"70",value:cfg.seoTitle||"",placeholder:"Ej: VIBEMODA VE | Ropa deportiva en Venezuela"});bind(cfg,"seoTitle",t);
+  var tw=field("Título para Google",t,"Si lo dejas vacío se genera solo. Ideal: menos de 60 caracteres.");tw.firstChild.appendChild(counter(t,70));box.appendChild(tw);
+  var d=h("textarea",{rows:"3",maxlength:"170",placeholder:"Ej: Conjuntos deportivos y franelas oversize con envíos por MRW y Zoom a toda Venezuela. Paga con Pago Móvil o Zelle.",text:cfg.seoDescription||""});bind(cfg,"seoDescription",d);
+  var dw=field("Descripción para Google",d,"Ideal: entre 120 y 160 caracteres. Menciona qué vendes y que envías a toda Venezuela.");dw.firstChild.appendChild(counter(d,170));box.appendChild(dw);
+  box.appendChild(f("Dirección web propia (opcional)","siteUrl",{placeholder:"https://www.mitienda.com",inputmode:"url"},"Solo si ya conectaste un dominio propio. Se usa en el sitemap y en los enlaces de Google."));
+  box.appendChild(h("small",{class:"h",style:"margin-top:8px",text:"Tu sitemap está en /sitemap.xml — envíalo en Google Search Console para que te indexen más rápido."}));
+  /* clave */
+  box.appendChild(h("h3",{text:"Cambiar clave de administrador"}));
+  var cur=h("input",{type:"password",autocomplete:"current-password"}),nw=h("input",{type:"password",autocomplete:"new-password",placeholder:"Mínimo 12 caracteres"}),pm=h("div");
+  var pb=h("button",{type:"button",class:"btn blue",style:"margin-top:12px",text:"Cambiar clave",onclick:function(){
+    pb.disabled=true;api("/api/admin/password",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({current:cur.value,next:nw.value})})
+    .then(function(j){TOKEN=j.token;localStorage.setItem("vm_admin_token",TOKEN);defaultPass=false;cur.value="";nw.value="";pm.className="msg o";pm.textContent="✅ Clave actualizada.";pb.disabled=false;var w=document.querySelector(".warn");if(w)w.remove()})
+    .catch(function(e){pm.className="msg e";pm.textContent=e.message;pb.disabled=false})}});
+  box.appendChild(field("Clave actual",cur));box.appendChild(field("Clave nueva",nw));box.appendChild(pb);box.appendChild(pm);
+}
+
+/* ── pagos ── */
+function viewPagos(box){
+  box.appendChild(h("small",{class:"h",text:"Solo se muestran al cliente los métodos que tengan datos. Deja vacío el que no uses."}));
+  [["pm","Datos de Pago Móvil"],["zelle","Datos de Zelle"],["tr","Datos de Transferencia Bancaria"]].forEach(function(m){
+    box.appendChild(field(m[1],bind(cfg.pagos,m[0],h("textarea",{rows:"4",maxlength:"600",text:cfg.pagos[m[0]]||""}))));
+  });
+}
+
+if(TOKEN)load();else renderLogin();
+})();
+</script>
+</body>
+</html>
