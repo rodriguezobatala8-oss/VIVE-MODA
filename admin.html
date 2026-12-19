@@ -66,6 +66,13 @@ small.h{display:block;color:#9aa5b1;font-size:12px;margin-top:3px}
 .dup{background:var(--bad);color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;display:inline-block;margin:4px 0}
 .center{text-align:center}
 #login{max-width:380px;margin:12vh auto 0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.stat{background:var(--item);border:1px solid var(--line);border-radius:10px;padding:8px 4px;color:#fff;cursor:pointer;text-align:center}
+.stat.on{border-color:var(--ok)}
+.stat b{display:block;font-size:17px;color:var(--ok)}
+.stat span{font-size:11px;color:var(--mut)}
+.order textarea,.order input{margin-top:6px;font-size:14px;padding:9px}
+@media(max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}}
 .count{float:right;font-weight:400;color:#9aa5b1;font-size:12px}
 </style>
 </head>
@@ -82,7 +89,8 @@ var pFilterCat="",pFilterQ="";
 var cfg=null,dirty=false,tab="productos",orders=null,filtro="",defaultPass=false,rate=0;
 
 function h(tag,attrs){var e=document.createElement(tag);attrs=attrs||{};for(var k in attrs){var v=attrs[k];if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)}
- for(var i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;e.appendChild(typeof c==="string"?document.createTextNode(c):c)}return e}
+ function add(c){if(c==null||c===false)return;if(Array.isArray(c)){c.forEach(add);return}e.appendChild(c instanceof Node?c:document.createTextNode(String(c)))}
+ for(var i=2;i<arguments.length;i++)add(arguments[i]);return e}
 
 function api(path,opt){
   opt=opt||{};opt.headers=Object.assign({},opt.headers||{});
@@ -241,32 +249,116 @@ function viewProductos(box){
 }
 
 /* ── pedidos ── */
+var STATES=["pendiente","verificado","enviado","cancelado"],oq="";
+function fmt(n){return (Number(n)||0).toFixed(2)}
+function storeName(){return (cfg&&cfg.storeName)||"Tienda"}
+function orderText(o){
+  var L=["*"+storeName()+"* · Factura / Pedido #"+o.id,new Date(o.ts).toLocaleString("es-VE"),""];
+  o.items.forEach(function(l){var d=[l.size,l.color,l.note].filter(Boolean).join(", ");L.push("• "+l.qty+" x "+l.name+(d?" ("+d+")":"")+" — $"+fmt(l.price*l.qty))});
+  L.push("","*Total: $"+fmt(o.total)+"*"+(o.totalBs?" (Bs "+fmt(o.totalBs)+" a tasa "+fmt(o.tasa)+")":""));
+  L.push("Cliente: "+o.cliente.nombre+" · C.I "+o.cliente.cedula,"Tel: "+o.cliente.tel,"Envío: "+o.envio.empresa+" — "+o.envio.direccion,"Pago: "+o.pago.metodo+" · Ref: "+o.pago.referencia);
+  if(o.guia)L.push("Guía de envío: "+o.guia);
+  return L.join("\n");
+}
+function clientMsg(o){
+  var n=o.cliente.nombre.split(" ")[0],sn=storeName();
+  if(o.status==="verificado")return "Hola "+n+", te escribimos de "+sn+". ✅ Tu pago del pedido #"+o.id+" fue verificado. Estamos preparando tu envío por "+o.envio.empresa+".";
+  if(o.status==="enviado")return "Hola "+n+", te escribimos de "+sn+". 🚚 Tu pedido #"+o.id+" fue enviado por "+o.envio.empresa+"."+(o.guia?" Número de guía: "+o.guia+".":"")+" ¡Gracias por tu compra!";
+  if(o.status==="cancelado")return "Hola "+n+", te escribimos de "+sn+". Tu pedido #"+o.id+" fue cancelado. Escríbenos si tienes alguna duda.";
+  return "Hola "+n+", te escribimos de "+sn+" sobre tu pedido #"+o.id+" por $"+fmt(o.total)+". Estamos verificando tu pago (ref. "+o.pago.referencia+").";
+}
+function printOrder(o){
+  var w=window.open("","_blank");if(!w){alert("Permite las ventanas emergentes para imprimir.");return}
+  var d=w.document;d.title="Factura #"+o.id;
+  var st=d.createElement("style");st.textContent="body{font-family:system-ui,sans-serif;padding:24px;max-width:600px;margin:auto;color:#111}h2{margin:0 0 4px}.m{color:#555;font-size:13px;margin-bottom:14px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #ddd;padding:7px 4px;text-align:left}td:last-child,th:last-child{text-align:right}.tot{font-size:18px;font-weight:800;text-align:right;margin:12px 0}.r{font-size:14px;margin:3px 0}@media print{button{display:none}}";
+  d.head.appendChild(st);
+  function e(t,txt){var x=d.createElement(t);if(txt!=null)x.textContent=txt;return x}
+  var B=d.body;B.appendChild(e("h2",storeName()));B.appendChild(e("div","Factura / Pedido #"+o.id+" · "+new Date(o.ts).toLocaleString("es-VE")+" · Estado: "+o.status)).className="m";
+  var tb=e("table"),hr=e("tr");["Producto","Cant.","Precio","Subtotal"].forEach(function(x){hr.appendChild(e("th",x))});tb.appendChild(hr);
+  o.items.forEach(function(l){var r=e("tr"),d2=[l.size,l.color,l.note].filter(Boolean).join(", ");r.appendChild(e("td",l.name+(d2?" ("+d2+")":"")));r.appendChild(e("td",String(l.qty)));r.appendChild(e("td","$"+fmt(l.price)));r.appendChild(e("td","$"+fmt(l.price*l.qty)));tb.appendChild(r)});
+  B.appendChild(tb);B.appendChild(e("div","Total: $"+fmt(o.total)+(o.totalBs?" · Bs "+fmt(o.totalBs):""))).className="tot";
+  [["Cliente",o.cliente.nombre],["Cédula",o.cliente.cedula],["Teléfono",o.cliente.tel],["Envío",o.envio.empresa+" — "+o.envio.direccion],["Pago",o.pago.metodo+" · Ref: "+o.pago.referencia],o.guia?["Guía",o.guia]:null].forEach(function(x){if(!x)return;var r=e("div");r.className="r";r.appendChild(e("b",x[0]+": "));r.appendChild(d.createTextNode(x[1]));B.appendChild(r)});
+  var pb=e("button","🖨️ Imprimir");pb.style.cssText="margin-top:18px;padding:10px 16px;font-size:15px";pb.onclick=function(){w.print()};B.appendChild(pb);
+  setTimeout(function(){w.print()},300);
+}
+function exportCSV(rows){
+  var q=function(v){v=String(v==null?"":v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  var L=[["Pedido","Fecha","Estado","Cliente","Cédula","Teléfono","Productos","Total USD","Total Bs","Método","Referencia","Envío","Dirección","Guía","Nota interna"].join(",")];
+  rows.forEach(function(o){L.push([o.id,new Date(o.ts).toLocaleString("es-VE"),o.status,o.cliente.nombre,o.cliente.cedula,o.cliente.tel,o.items.map(function(l){return l.qty+"x "+l.name+([l.size,l.color].filter(Boolean).length?" ("+[l.size,l.color].filter(Boolean).join(" ")+")":"")}).join(" | "),fmt(o.total),o.totalBs?fmt(o.totalBs):"",o.pago.metodo,o.pago.referencia,o.envio.empresa,o.envio.direccion,o.guia||"",o.adminNote||""].map(q).join(","))});
+  var blob=new Blob(["\ufeff"+L.join("\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="pedidos-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
 function viewPedidos(box){
   var sel=h("select",{style:"width:auto"},[["","Todos los estados"],["pendiente","Pendientes"],["verificado","Verificados"],["enviado","Enviados"],["cancelado","Cancelados"]].map(function(o){return h("option",{value:o[0],text:o[1],selected:filtro===o[0]})}));
   sel.addEventListener("change",function(){filtro=sel.value;paint()});
-  box.appendChild(h("div",{class:"tools",style:"margin:0 0 10px"},sel,h("button",{class:"btn sm",text:"🔄 Actualizar",onclick:function(){orders=null;fetchOrders()}})));
+  var q=h("input",{type:"search",placeholder:"Buscar: #pedido, nombre, cédula, teléfono o referencia",value:oq});
+  q.addEventListener("input",function(){oq=q.value;paint()});
+  var stats=h("div",{class:"stats"});box.appendChild(stats);
+  box.appendChild(q);
+  var csvBtn=h("button",{class:"btn sm",text:"⬇️ Exportar CSV",onclick:function(){if(orders&&orders.length)exportCSV(visible());}});
+  box.appendChild(h("div",{class:"tools",style:"margin:8px 0 10px"},sel,h("button",{class:"btn sm",text:"🔄 Actualizar",onclick:function(){orders=null;fetchOrders()}}),csvBtn));
   var list=h("div");box.appendChild(list);
-  function paint(){
-    list.replaceChildren();
-    if(orders===null){list.appendChild(h("p",{class:"center",text:"Cargando pedidos…"}));return}
-    var rows=orders.filter(function(o){return !filtro||o.status===filtro});
-    if(!rows.length){list.appendChild(h("p",{class:"center",style:"color:#9aa5b1",text:"No hay pedidos."}));return}
-    rows.forEach(function(o){
-      var st=h("select",{"aria-label":"Estado del pedido",style:"width:auto;margin-top:8px"},["pendiente","verificado","enviado","cancelado"].map(function(s){return h("option",{value:s,text:s[0].toUpperCase()+s.slice(1),selected:o.status===s})}));
-      var badge=h("span",{class:"badge2 b-"+o.status,text:o.status});
-      st.addEventListener("change",function(){st.disabled=true;api("/api/admin/orders/"+o.id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({status:st.value})}).then(function(j){o.status=j.order.status;badge.className="badge2 b-"+o.status;badge.textContent=o.status;st.disabled=false}).catch(function(e){alert(e.message);st.value=o.status;st.disabled=false})});
-      var tel=o.cliente.tel;
-      list.appendChild(h("div",{class:"order"},
-        h("div",{class:"t"},h("span",{text:"#"+o.id}),h("span",{text:"$"+o.total.toFixed(2)+(o.totalBs?" · Bs "+o.totalBs.toFixed(2):"")})),
-        h("div",{class:"m"},new Date(o.ts).toLocaleString("es-VE")+" · ",badge),
-        o.items.map(function(l){var d=[l.size,l.color,l.note].filter(Boolean).join(", ");return h("div",{class:"ln",text:"👕 "+l.qty+"x "+l.name+(d?" ("+d+")":"")})}),
-        h("div",{class:"ln",text:"👤 "+o.cliente.nombre+" · C.I "+o.cliente.cedula}),
-        h("div",{class:"ln"},"📱 ",h("a",{href:"https://wa.me/"+tel,target:"_blank",rel:"noopener",text:tel})),
-        h("div",{class:"ln",text:"🚚 "+o.envio.empresa+" — "+o.envio.direccion}),
-        h("div",{class:"ln"},"💳 "+o.pago.metodo+" · Ref: ",h("b",{text:o.pago.referencia})),
-        o.dupRef?h("div",{class:"dup",text:"⚠️ Referencia repetida (ya usada en el pedido #"+o.dupRef+")"}):null,
-        st));
+  function visible(){
+    var t=oq.trim().toLowerCase().replace(/^#/,""),td=t.replace(/\D/g,"");
+    return (orders||[]).filter(function(o){
+      if(filtro&&o.status!==filtro)return false;if(!t)return true;
+      var hay=[o.id,o.cliente.nombre,o.cliente.cedula,o.pago.referencia,o.guia||""].join(" ").toLowerCase();
+      return hay.indexOf(t)>=0||(td.length>=4&&String(o.cliente.tel).indexOf(td.replace(/^0/,""))>=0);
     });
+  }
+  function paintStats(){
+    stats.replaceChildren();if(!orders)return;
+    var c={pendiente:0,verificado:0,enviado:0,cancelado:0},sales=0;
+    orders.forEach(function(o){c[o.status]=(c[o.status]||0)+1;if(o.status==="verificado"||o.status==="enviado")sales+=o.total});
+    [["Pendientes",c.pendiente,"pendiente"],["Verificados",c.verificado,"verificado"],["Enviados",c.enviado,"enviado"],["Ventas cobradas","$"+fmt(sales),""]].forEach(function(x){
+      stats.appendChild(h("button",{type:"button",class:"stat"+(x[2]&&filtro===x[2]?" on":""),onclick:function(){if(!x[2])return;filtro=filtro===x[2]?"":x[2];sel.value=filtro;paint()}},h("b",{text:String(x[1])}),h("span",{text:x[0]})));
+    });
+  }
+  function orderCard(o){
+    var card=h("div",{class:"order"});
+    function draw(){
+      card.replaceChildren();
+      var st=h("select",{"aria-label":"Estado del pedido",style:"width:auto;margin:0"},STATES.map(function(s){return h("option",{value:s,text:s[0].toUpperCase()+s.slice(1),selected:o.status===s})}));
+      st.addEventListener("change",function(){var v=st.value;if(v==="cancelado"&&!confirm("¿Cancelar el pedido #"+o.id+"?")){st.value=o.status;return}
+        st.disabled=true;patch({status:v}).catch(function(){st.value=o.status;st.disabled=false})});
+      var tel=o.cliente.tel;
+      var note=h("textarea",{rows:"2",maxlength:"500",placeholder:"Nota interna (solo la ves tú)",text:o.adminNote||""});
+      var guia=h("input",{type:"text",maxlength:"60",placeholder:"Nº de guía de envío",value:o.guia||""});
+      var saveN=h("button",{type:"button",class:"btn sm",text:"Guardar nota y guía",onclick:function(){saveN.disabled=true;patch({adminNote:note.value,guia:guia.value}).then(function(){},function(){saveN.disabled=false})}});
+      card.appendChild(h("div",{class:"t"},h("span",{text:"#"+o.id}),h("span",{text:"$"+fmt(o.total)+(o.totalBs?" · Bs "+fmt(o.totalBs):"")})));
+      card.appendChild(h("div",{class:"m"},new Date(o.ts).toLocaleString("es-VE")+" · ",h("span",{class:"badge2 b-"+o.status,text:o.status})));
+      o.items.forEach(function(l){var d=[l.size,l.color,l.note].filter(Boolean).join(", ");card.appendChild(h("div",{class:"ln",text:"🛍️ "+l.qty+"x "+l.name+(d?" ("+d+")":"")+" — $"+fmt(l.price*l.qty)}))});
+      card.appendChild(h("div",{class:"ln",text:"👤 "+o.cliente.nombre+" · C.I "+o.cliente.cedula}));
+      card.appendChild(h("div",{class:"ln"},"📱 ",h("a",{href:"https://wa.me/"+tel,target:"_blank",rel:"noopener",text:"+"+tel})));
+      card.appendChild(h("div",{class:"ln",text:"🚚 "+o.envio.empresa+" — "+o.envio.direccion}));
+      card.appendChild(h("div",{class:"ln"},"💳 "+o.pago.metodo+" · Ref: ",h("b",{text:o.pago.referencia})));
+      if(o.dupRef)card.appendChild(h("div",{class:"dup",text:"⚠️ Referencia repetida (ya usada en el pedido #"+o.dupRef+"). Verifica bien este pago."}));
+      card.appendChild(h("div",{class:"tools"},h("label",{class:"chk",style:"padding:0"},"Estado: "),st));
+      card.appendChild(h("div",{class:"two",style:"margin-top:8px"},guia,h("div",{},saveN)));
+      card.appendChild(note);
+      card.appendChild(h("div",{class:"tools"},
+        h("a",{class:"btn sm ok",href:"https://wa.me/"+tel+"?text="+encodeURIComponent(clientMsg(o)),target:"_blank",rel:"noopener",text:"📲 Escribir al cliente"}),
+        h("button",{type:"button",class:"btn sm blue",text:"🧾 Imprimir factura",onclick:function(){printOrder(o)}}),
+        h("button",{type:"button",class:"btn sm",text:"📋 Copiar",onclick:function(ev){var b=ev.currentTarget,t=orderText(o),done=function(){b.textContent="✅ Copiado";setTimeout(function(){b.textContent="📋 Copiar"},1500)};if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){prompt("Copia el texto:",t)});else prompt("Copia el texto:",t)}}),
+        h("button",{type:"button",class:"btn sm bad",text:"🗑 Borrar",onclick:function(){if(!confirm("¿Borrar definitivamente el pedido #"+o.id+"? Esta acción no se puede deshacer."))return;
+          api("/api/admin/orders/"+o.id,{method:"DELETE"}).then(function(){orders=orders.filter(function(x){return x!==o});paint()}).catch(function(e){if(e.message!=="401")alert(e.message)})}})));
+      if(o.history&&o.history.length)card.appendChild(h("small",{class:"h",text:"Historial: "+o.history.map(function(x){return x.status+" ("+new Date(x.ts).toLocaleString("es-VE")+")"}).join(" → ")}));
+    }
+    function patch(body){
+      return api("/api/admin/orders/"+o.id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
+        .then(function(j){Object.assign(o,j.order);draw();paintStats()})
+        .catch(function(e){if(e.message!=="401")alert(e.message);throw e});
+    }
+    draw();return card;
+  }
+  function paint(){
+    paintStats();list.replaceChildren();
+    if(orders===null){list.appendChild(h("p",{class:"center",text:"Cargando pedidos…"}));return}
+    var rows=visible();
+    csvBtn.disabled=!rows.length;
+    if(!rows.length){list.appendChild(h("p",{class:"center",style:"color:#9aa5b1",text:orders.length?"No hay pedidos con ese filtro.":"Aún no hay pedidos."}));return}
+    list.appendChild(h("small",{class:"h",style:"margin-bottom:8px",text:rows.length+" pedido(s)"}));
+    rows.forEach(function(o){list.appendChild(orderCard(o))});
   }
   function fetchOrders(){paint();api("/api/admin/orders").then(function(j){orders=j.orders;paint()}).catch(function(e){if(e.message!=="401")list.replaceChildren(h("div",{class:"msg e",text:e.message}))})}
   if(orders===null)fetchOrders();else paint();

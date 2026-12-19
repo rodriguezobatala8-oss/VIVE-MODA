@@ -25,7 +25,7 @@ El catálogo inicial contiene productos de ejemplo y precios calculados a partir
 ## 3. Uso diario
 
 - Edita productos y pulsa **Guardar y publicar**.
-- Revisa los pedidos en `/admin` → **Pedidos**.
+- Revisa los pedidos en `/admin` → **Pedidos**: busca por número, nombre, cédula, teléfono o referencia; cambia el estado; anota el número de guía y notas internas; escribe al cliente por WhatsApp con un mensaje según el estado; imprime la factura; exporta a CSV o borra pedidos de prueba.
 - Verifica manualmente el pago antes de cambiar el estado a verificado/enviado. El sitio registra el pedido, pero no procesa pagos ni confirma transferencias automáticamente.
 - Las facturas se generan en el navegador y el cliente las envía por WhatsApp.
 
