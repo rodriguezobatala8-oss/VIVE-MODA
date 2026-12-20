@@ -52,10 +52,10 @@ h2.sec{font-size:18px;margin:14px 0 12px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 14px}
 
 /* barra del carrito */
-.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(246,246,243,.98) 70%,rgba(246,246,243,0));display:none}
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;isolation:isolate;pointer-events:none;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(246,246,243,.98) 70%,rgba(246,246,243,0));display:none}
 .cartbar.show{display:block}
-.cartbar button{width:100%;max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;background:var(--accent);color:#fff;border:0;border-radius:14px;padding:15px 18px;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(31,183,90,.35);cursor:pointer}
-.wa-float{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:25;width:52px;height:52px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.25);text-decoration:none;font-size:26px}
+.cartbar button{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;width:100%;max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;background:var(--accent);color:#fff;border:0;border-radius:14px;padding:15px 18px;font-weight:800;font-size:16px;box-shadow:0 6px 18px rgba(31,183,90,.35);cursor:pointer}
+.wa-float{position:fixed;right:14px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:24;width:52px;height:52px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.25);text-decoration:none;font-size:26px}
 
 /* hojas (product / checkout) */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
@@ -290,8 +290,12 @@ function openCheckout(){
   }
   function curMethod(){return D.pagos.filter(function(m){return m.id===F.metodoPago.value})[0]}
   function paintTotal(){
-    var t=sub(),m=F.metodoPago?curMethod():null;
-    totalBox.replaceChildren(el("div",{class:"t1"},el("span",{text:"Total ("+count()+")"}),el("span",{text:fmt(t)})));
+    var subtotal=sub(),shipping=Number(D.shippingFee)||0,t=subtotal+shipping,m=F.metodoPago?curMethod():null;
+    totalBox.replaceChildren(
+      el("div",{class:"t2"},el("span",{text:"Subtotal"}),el("span",{text:fmt(subtotal)})),
+      el("div",{class:"t2"},el("span",{text:"Envío"}),el("span",{text:shipping>0?fmt(shipping):"Se cotiza aparte"})),
+      el("div",{class:"t1"},el("span",{text:"Total ("+count()+")"}),el("span",{text:fmt(t)}))
+    );
     if(m&&m.bs&&D.tasa>0)totalBox.appendChild(el("div",{class:"t2",text:"≈ "+fmtBs(t*D.tasa)+" · tasa BCV "+nf.format(D.tasa)}));
     if(m&&m.bs&&!(D.tasa>0))totalBox.appendChild(el("div",{class:"t2",text:"Consulta el monto en Bs por WhatsApp"}));
   }
@@ -365,7 +369,7 @@ function waText(o){
    "👤 "+o.cliente.nombre+" · C.I "+o.cliente.cedula,"📱 "+o.cliente.tel,
    "🚚 "+o.envio.empresa+" — "+o.envio.direccion,
    "💳 "+o.pago.metodo+" · Ref: "+o.pago.referencia,"",
-   "💵 *TOTAL: "+fmt(o.total)+"*"+(o.totalBs?" ("+fmtBs(o.totalBs)+" a tasa "+nf.format(o.tasa)+")":""),"","Adjunto mi comprobante de pago. ¡Gracias!"];
+   "🚚 Envío: "+(o.envio.costo>0?fmt(o.envio.costo):"Por cotizar"),"💵 *TOTAL: "+fmt(o.total)+"*"+(o.totalBs?" ("+fmtBs(o.totalBs)+" a tasa "+nf.format(o.tasa)+")":""),"","Adjunto mi comprobante de pago. ¡Gracias!"];
   return t.join("\n");
 }
 function showInvoice(o){
@@ -373,8 +377,9 @@ function showInvoice(o){
   var inv=el("div",{class:"invoice",id:"invoiceBox"},el("h3",{text:D.store.name}),el("div",{style:"color:#666;font-size:13px;margin-bottom:6px",text:"Factura / Pedido #"+o.id+" · "+new Date(o.ts).toLocaleString("es-VE")}));
   function row(a,b){inv.appendChild(el("div",{class:"r"},el("span",{text:a}),el("span",{text:b})))}
   o.items.forEach(function(l){row(l.qty+"x "+l.name+([l.size,l.color,l.note].filter(Boolean).length?" ("+[l.size,l.color,l.note].filter(Boolean).join(", ")+")":""),fmt(l.price*l.qty))});
+  row("Subtotal",fmt(o.subtotal==null?o.total-(o.envio.costo||0):o.subtotal));
   row("Cliente",o.cliente.nombre);row("Cédula",o.cliente.cedula);row("Teléfono",o.cliente.tel);
-  row("Envío",o.envio.empresa);row("Destino",o.envio.direccion);
+  row("Envío",o.envio.empresa);row("Costo de envío",o.envio.costo>0?fmt(o.envio.costo):"Por cotizar");row("Destino",o.envio.direccion);
   row("Pago",o.pago.metodo);row("Referencia",o.pago.referencia);
   row("TOTAL",fmt(o.total)+(o.totalBs?" · "+fmtBs(o.totalBs):""));
   root.appendChild(inv);

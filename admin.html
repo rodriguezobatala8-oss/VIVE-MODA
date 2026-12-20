@@ -123,7 +123,7 @@ function renderLogin(note){
 /* ── carga ── */
 function load(){
   app.replaceChildren(h("p",{class:"center",style:"margin-top:30px",text:"Cargando…"}));
-  api("/api/admin/config").then(function(j){cfg=j.config;defaultPass=j.defaultPass;rate=j.rate;cfg.products.forEach(function(p){p.sizes=(p.sizes||[]).join(", ");p.colors=(p.colors||[]).join(", ")});cfg.envios=cfg.envios.join("\n");render()}).catch(function(e){if(e.message!=="401"){app.replaceChildren(h("div",{class:"msg e",text:e.message}))}});
+  api("/api/admin/config").then(function(j){cfg=j.config;defaultPass=j.defaultPass;rate=j.rate;cfg.products.forEach(function(p){p.sizes=(p.sizes||[]).join(", ");p.colors=(p.colors||[]).join(", ")});cfg.envios=cfg.envios.join("\n");cfg.shippingFee=Number(cfg.shippingFee)||0;render()}).catch(function(e){if(e.message!=="401"){app.replaceChildren(h("div",{class:"msg e",text:e.message}))}});
 }
 
 /* ── estructura ── */
@@ -255,7 +255,7 @@ function storeName(){return (cfg&&cfg.storeName)||"Tienda"}
 function orderText(o){
   var L=["*"+storeName()+"* · Factura / Pedido #"+o.id,new Date(o.ts).toLocaleString("es-VE"),""];
   o.items.forEach(function(l){var d=[l.size,l.color,l.note].filter(Boolean).join(", ");L.push("• "+l.qty+" x "+l.name+(d?" ("+d+")":"")+" — $"+fmt(l.price*l.qty))});
-  L.push("","*Total: $"+fmt(o.total)+"*"+(o.totalBs?" (Bs "+fmt(o.totalBs)+" a tasa "+fmt(o.tasa)+")":""));
+  L.push("","Envío: "+(o.envio.costo>0?"$"+fmt(o.envio.costo):"Por cotizar"),"*Total: $"+fmt(o.total)+"*"+(o.totalBs?" (Bs "+fmt(o.totalBs)+" a tasa "+fmt(o.tasa)+")":""));
   L.push("Cliente: "+o.cliente.nombre+" · C.I "+o.cliente.cedula,"Tel: "+o.cliente.tel,"Envío: "+o.envio.empresa+" — "+o.envio.direccion,"Pago: "+o.pago.metodo+" · Ref: "+o.pago.referencia);
   if(o.guia)L.push("Guía de envío: "+o.guia);
   return L.join("\n");
@@ -276,7 +276,7 @@ function printOrder(o){
   var B=d.body;B.appendChild(e("h2",storeName()));B.appendChild(e("div","Factura / Pedido #"+o.id+" · "+new Date(o.ts).toLocaleString("es-VE")+" · Estado: "+o.status)).className="m";
   var tb=e("table"),hr=e("tr");["Producto","Cant.","Precio","Subtotal"].forEach(function(x){hr.appendChild(e("th",x))});tb.appendChild(hr);
   o.items.forEach(function(l){var r=e("tr"),d2=[l.size,l.color,l.note].filter(Boolean).join(", ");r.appendChild(e("td",l.name+(d2?" ("+d2+")":"")));r.appendChild(e("td",String(l.qty)));r.appendChild(e("td","$"+fmt(l.price)));r.appendChild(e("td","$"+fmt(l.price*l.qty)));tb.appendChild(r)});
-  B.appendChild(tb);B.appendChild(e("div","Total: $"+fmt(o.total)+(o.totalBs?" · Bs "+fmt(o.totalBs):""))).className="tot";
+  B.appendChild(tb);if(o.envio.costo>0)B.appendChild(e("div","Envío: $"+fmt(o.envio.costo)));B.appendChild(e("div","Total: $"+fmt(o.total)+(o.totalBs?" · Bs "+fmt(o.totalBs):""))).className="tot";
   [["Cliente",o.cliente.nombre],["Cédula",o.cliente.cedula],["Teléfono",o.cliente.tel],["Envío",o.envio.empresa+" — "+o.envio.direccion],["Pago",o.pago.metodo+" · Ref: "+o.pago.referencia],o.guia?["Guía",o.guia]:null].forEach(function(x){if(!x)return;var r=e("div");r.className="r";r.appendChild(e("b",x[0]+": "));r.appendChild(d.createTextNode(x[1]));B.appendChild(r)});
   var pb=e("button","🖨️ Imprimir");pb.style.cssText="margin-top:18px;padding:10px 16px;font-size:15px";pb.onclick=function(){w.print()};B.appendChild(pb);
   setTimeout(function(){w.print()},300);
@@ -380,6 +380,7 @@ function viewTienda(box){
   box.appendChild(field("Tasa manual (Bs por $)",bind(cfg,"tasaManual",h("input",{type:"number",inputmode:"decimal",step:"0.01",min:"0",value:String(cfg.tasaManual||0)}))));
   box.appendChild(h("h3",{text:"Empresas de envío"}));
   box.appendChild(field("Una por línea",bind(cfg,"envios",h("textarea",{rows:"6",text:cfg.envios}))));
+  box.appendChild(field("Costo fijo de envío (USD)",bind(cfg,"shippingFee",h("input",{type:"number",inputmode:"decimal",step:"0.01",min:"0",value:String(cfg.shippingFee||0)})),"Usa 0 si el transporte se cotiza por separado con la empresa de envío."));
   box.appendChild(h("h3",{text:"SEO (posicionamiento en Google)"}));
   var t=h("input",{type:"text",maxlength:"70",value:cfg.seoTitle||"",placeholder:"Ej: VIBEMODA VE | Ropa deportiva en Venezuela"});bind(cfg,"seoTitle",t);
   var tw=field("Título para Google",t,"Si lo dejas vacío se genera solo. Ideal: menos de 60 caracteres.");tw.firstChild.appendChild(counter(t,70));box.appendChild(tw);

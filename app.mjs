@@ -203,6 +203,7 @@ const DEFAULTS = () => ({
   instagram: "",
   tasaModo: "manual",
   tasaManual: 0,
+  shippingFee: 0,
   envios: ["MRW", "Zoom", "TEALCA", "Liberty Express", "Delivery Express (Local)"],
   pagos: {
     pm: "",
@@ -276,6 +277,7 @@ function cleanConfig(input) {
     instagram: clip(input.instagram, 60).replace(/^.*instagram\.com\//i, "").replace(/[@/?\s].*$/, ""),
     tasaModo: input.tasaModo === "auto" ? "auto" : "manual",
     tasaManual: Math.round(num(input.tasaManual, 0, 1e6) * 100) / 100,
+    shippingFee: Math.round(num(input.shippingFee, 0, 100000) * 100) / 100,
     envios: envios.length ? envios : d.envios,
     pagos: {
       pm: clip(input.pagos?.pm, 600),
@@ -407,7 +409,9 @@ async function createOrder(req, ctx) {
   }
   if (errors.length) return json({ error: errors[0], errors }, 400);
 
-  const total = Math.round(lines.reduce((t, l) => t + l.price * l.qty, 0) * 100) / 100;
+  const subtotal = Math.round(lines.reduce((t, l) => t + l.price * l.qty, 0) * 100) / 100;
+  const shipping = Math.round(num(cfg.shippingFee, 0, 100000) * 100) / 100;
+  const total = Math.round((subtotal + shipping) * 100) / 100;
   const tasa = await getRate(cfg);
   const totalBs = metodo.bs && tasa > 0 ? Math.round(total * tasa * 100) / 100 : 0;
 
@@ -419,9 +423,9 @@ async function createOrder(req, ctx) {
   const id = String(cur).padStart(5, "0");
 
   const order = {
-    id, ts: new Date().toISOString(), status: "pendiente", items: lines, total, tasa: totalBs ? tasa : 0, totalBs,
+    id, ts: new Date().toISOString(), status: "pendiente", items: lines, subtotal, total, tasa: totalBs ? tasa : 0, totalBs,
     cliente: { nombre, cedula, tel },
-    envio: { empresa, direccion },
+    envio: { empresa, direccion, costo: shipping },
     pago: { metodo: metodo.label, metodoId: metodo.id, referencia: ref },
     dupRef: dupOf ? String(dupOf) : "",
   };
@@ -676,6 +680,7 @@ async function page(req, url) {
   const pub = {
     store: { name, slogan: cfg.slogan, whatsapp: cfg.whatsapp },
     envios: cfg.envios,
+    shippingFee: cfg.shippingFee || 0,
     pagos: PAYMENTS.filter((m) => cfg.pagos[m.id]).map((m) => ({ id: m.id, label: m.label, bs: m.bs, text: cfg.pagos[m.id] })),
     tasa: rate,
     cats: CATS,
